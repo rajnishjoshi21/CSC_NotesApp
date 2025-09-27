@@ -1,0 +1,61 @@
+﻿@page "/notes"
+@using CSC_Notes_App.Models
+@using CSC_Notes_App.Services
+@inject INoteService NoteService
+
+<h3>Notes</h3>
+
+<input placeholder="Title" @bind="newNote.Title" />
+<textarea placeholder="Content" @bind="newNote.Content"></textarea>
+<select @bind="newNote.Priority">
+    <option value="Low">Low</option>
+    <option value="Medium">Medium</option>
+    <option value="High">High</option>
+</select>
+<button @onclick="AddNote">Add</button>
+
+<hr />
+
+@foreach (var note in notes)
+{
+    <div class="note @(note.Priority.ToString().ToLower())">
+        <h4>@note.Title</h4>
+        <p>@note.Content</p>
+        <small>@note.CreatedAt.ToLocalTime()</small>
+        <button @onclick="() => Edit(note)">Edit</button>
+        <button @onclick="() => Delete(note.Id)">Delete</button>
+    </div>
+}
+
+@code {
+    private List<Note> notes = new();
+    private Note newNote = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        notes = await NoteService.GetAllNotesAsync();
+    }
+
+    private async Task AddNote()
+    {
+        if (!string.IsNullOrWhiteSpace(newNote.Title))
+        {
+            await NoteService.CreateNoteAsync(newNote);
+            notes = await NoteService.GetAllNotesAsync();
+            newNote = new Note();
+        }
+    }
+
+    private async Task Edit(Note note)
+    {
+        note.Title += " (edited)";
+        await NoteService.UpdateNoteAsync(note);
+        notes = await NoteService.GetAllNotesAsync();
+    }
+
+    private async Task Delete(int id)
+    {
+        await NoteService.DeleteNoteAsync(id);
+        notes = await NoteService.GetAllNotesAsync();
+    }
+}
